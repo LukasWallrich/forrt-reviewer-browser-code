@@ -1,0 +1,12 @@
+data/
+dist/
+.venv/
+*.csv
+*.enc.json
+!public/reviewers.enc.json
+*.log
+.env
+.DS_Store
+__pycache__/
+
+!notice/*.csv

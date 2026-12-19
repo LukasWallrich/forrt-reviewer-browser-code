@@ -1,0 +1,11 @@
+# Private deployment files: kept in this repo, left out of the code-only export
+# (scripts/export_code.sh uses `git archive`, which honours export-ignore).
+forrt-reviewer-browser-password.txt export-ignore
+config.json export-ignore
+site/config.js export-ignore
+public/reviewers.enc.json export-ignore
+notice/tokens.csv export-ignore
+notice/removed_orcids.csv export-ignore
+notice/sent_orcids.csv export-ignore
+notice/workbook.json export-ignore
+notice/form.json export-ignore

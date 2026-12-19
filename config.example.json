@@ -1,0 +1,13 @@
+{
+  "contact_email": "you@example.org",
+  "tenzing_master_sheet_id": "GOOGLE_SHEET_ID_OF_TENZING_MASTER_LIST",
+  "r2_recruitment_sheet_id": "GOOGLE_SHEET_ID_OF_RECRUITMENT_SHEET",
+  "notice": {
+    "collect_endpoint": "https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec",
+    "collect_project": "your-notice-project",
+    "remove_page": "https://YOUR_USER.github.io/YOUR_PAGES_REPO/remove.html",
+    "sender_address": "sender@example.org",
+    "test_recipients": "you@example.org",
+    "deadline": "1 January 2027"
+  }
+}

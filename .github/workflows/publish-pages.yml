@@ -1,0 +1,69 @@
+name: Publish reviewer browser
+
+# Deploys the static site to the public GitHub Pages repo.
+#
+# The heavy data pipeline (FORRT seed -> ORCID/OpenAlex evidence -> gpt-5-mini
+# profiles -> tag harmonisation -> bge-small embeddings -> Tenzing emails) runs
+# LOCALLY via scripts/build_all.sh, because it needs Google Sheets auth for the
+# Tenzing emails plus ~25 min of OpenAlex/LLM/embedding work. Its output — the
+# password-encrypted payload — is committed as public/reviewers.enc.json (safe:
+# it is AES-256-GCM encrypted with the shared password). This workflow just
+# bundles that payload with the site files and publishes it, so a CSS/JS change
+# ships in seconds without a full rebuild.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "public/reviewers.enc.json"
+      - ".github/workflows/publish-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      PUBLIC_REPO: LukasWallrich/forrt-reviewer-browser
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble dist
+        run: |
+          mkdir -p dist
+          cp site/index.html site/remove.html site/styles.css site/app.js site/config.js dist/
+          test -f public/reviewers.enc.json || { echo "Missing public/reviewers.enc.json — run scripts/build_all.sh"; exit 1; }
+          cp public/reviewers.enc.json dist/
+
+      - name: Guard public artifact
+        run: |
+          # No plaintext data files.
+          if find dist -type f \( -name '*.csv' -o -name '*.log' -o -name '*evidence*' \) | grep .; then
+            echo "Refusing to publish plaintext data artifacts"; exit 1
+          fi
+          # The encrypted payload is base64; only the site code is human-readable.
+          # Fail if internal schema hints or a real email address leak into site files.
+          if grep -REl 'evidence_text|central_works_json' dist/index.html dist/remove.html dist/styles.css dist/app.js dist/config.js; then
+            echo "Refusing to publish internal schema hints"; exit 1
+          fi
+          if grep -REo '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' dist/index.html dist/remove.html dist/styles.css dist/app.js dist/config.js; then
+            echo "Refusing to publish a plaintext email address"; exit 1
+          fi
+
+      - name: Publish to public Pages repo
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          deploy_key: ${{ secrets.PAGES_DEPLOY_KEY }}
+          external_repository: ${{ env.PUBLIC_REPO }}
+          publish_branch: gh-pages
+          publish_dir: ./dist
+          force_orphan: true
+          user_name: github-actions[bot]
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com
